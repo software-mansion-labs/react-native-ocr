@@ -427,8 +427,13 @@ export function orderByReadingOrder<T extends { readonly quad: Quad }>(items: T[
       (i) => boxes[i]!.xmax - boxes[i]!.xmin < WIDE_FRACTION * contentWidth
     );
     const hidden = narrow.length >= 2 ? widestGap(boxes, narrow, 'x', minGutter) : null;
-    if (hidden !== null) {
-      const spanning = part.filter((i) => boxes[i]!.xmin < hidden.at && boxes[i]!.xmax > hidden.at);
+    // A gutter that no item crosses splits nothing: pushing the same part
+    // back would loop forever, so fall through to the blank-band split.
+    const spanning =
+      hidden === null
+        ? []
+        : part.filter((i) => boxes[i]!.xmin < hidden.at && boxes[i]!.xmax > hidden.at);
+    if (spanning.length > 0) {
       spanning.sort((a, b) => boxes[a]!.ymin - boxes[b]!.ymin);
       // An item belongs to band k when exactly k spanning items start above
       // its center.
